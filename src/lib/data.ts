@@ -20,12 +20,12 @@ export const defaultWidgets: WidgetConfig[] = [
 ];
 
 export function parseWidgets(value: Json): WidgetConfig[] {
-  if (!value || typeof value !== "object" || Array.isArray(value) || !("widgets" in value) || !Array.isArray(value.widgets)) return defaultWidgets;
-  const saved = value.widgets.flatMap((item) => {
-    if (!item || typeof item !== "object" || Array.isArray(item) || typeof item.id !== "string") return [];
-    const known = defaultWidgets.find((widget) => widget.id === item.id);
+  if (!value || typeof value !== "object" || Array.isArray(value) || !("widgets" in value) || !Array.isArray(value["widgets"])) return defaultWidgets;
+  const saved = value["widgets"].flatMap((item) => {
+    if (!item || typeof item !== "object" || Array.isArray(item) || typeof item["id"] !== "string") return [];
+    const known = defaultWidgets.find((widget) => widget.id === item["id"]);
     if (!known) return [];
-    return [{ id: known.id, visible: typeof item.visible === "boolean" ? item.visible : true, size: item.size === "narrow" ? "narrow" as const : "wide" as const }];
+    return [{ id: known.id, visible: typeof item["visible"] === "boolean" ? item["visible"] : true, size: item["size"] === "narrow" ? "narrow" as const : "wide" as const }];
   });
   return defaultWidgets.map((fallback) => saved.find((widget) => widget.id === fallback.id) ?? fallback);
 }
