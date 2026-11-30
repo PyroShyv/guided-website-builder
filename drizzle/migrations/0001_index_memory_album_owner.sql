@@ -1,0 +1,1 @@
+CREATE INDEX memories_album_owner_idx ON public.memories (album_id, user_id);

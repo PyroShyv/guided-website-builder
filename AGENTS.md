@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Application architecture
+
+- Keep Meu Cantinho on TanStack Start; use Lovable Cloud browser clients with RLS for user-owned CRUD and reserve server functions for privileged work such as account deletion, because every private surface must enforce ownership.
+- Keep the public landing and auth routes outside `_authenticated`; put all personal pages under the integration-managed client-only auth gate so direct visits cannot render private UI without a session.
+- Store private uploads as storage paths and create short-lived signed URLs only when rendering them, because source files must never become publicly accessible.
+

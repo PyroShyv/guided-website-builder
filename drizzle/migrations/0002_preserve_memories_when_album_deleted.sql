@@ -1,0 +1,2 @@
+ALTER TABLE public.memories DROP CONSTRAINT memories_album_owner_fk;
+ALTER TABLE public.memories ADD CONSTRAINT memories_album_owner_fk FOREIGN KEY (album_id, user_id) REFERENCES public.albums(id, user_id) ON DELETE SET NULL (album_id);

@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796080317394,
+      "tag": "0000_create_meu_cantinho_mvp",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796080349284,
+      "tag": "0001_index_memory_album_owner",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796080506736,
+      "tag": "0002_preserve_memories_when_album_deleted",
+      "breakpoints": true
+    }
+  ]
+}
