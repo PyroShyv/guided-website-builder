@@ -10,8 +10,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
+import { passwordChangeSchema } from "@/lib/schemas";
 
-const schema = z.object({ password: z.string().min(12, "Use pelo menos 12 caracteres.").regex(/[A-Z]/, "Inclua uma letra maiúscula.").regex(/[0-9]/, "Inclua um número.").regex(/[^A-Za-z0-9]/, "Inclua um símbolo."), confirmation: z.string() }).refine((values) => values.password === values.confirmation, { message: "As senhas não coincidem.", path: ["confirmation"] });
+const schema = passwordChangeSchema;
 type Values = z.infer<typeof schema>;
 
 export const Route = createFileRoute("/reset-password")({
