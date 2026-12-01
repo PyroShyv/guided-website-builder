@@ -19,15 +19,37 @@ export const defaultWidgets: WidgetConfig[] = [
   { id: "quote", visible: true, size: "narrow" },
 ];
 
+export const widgetLabels: Record<string, string> = {
+  tasks: "Minhas tarefas",
+  goals: "Minhas metas",
+  memories: "Minhas lembranças",
+  music: "Música",
+  quote: "Frase do dia",
+};
+
+/** Lê o layout salvo, mantendo a ordem escolhida e ignorando widgets desconhecidos ou repetidos. */
 export function parseWidgets(value: Json): WidgetConfig[] {
   if (!value || typeof value !== "object" || Array.isArray(value) || !("widgets" in value) || !Array.isArray(value["widgets"])) return defaultWidgets;
-  const saved = value["widgets"].flatMap((item) => {
-    if (!item || typeof item !== "object" || Array.isArray(item) || typeof item["id"] !== "string") return [];
+  const saved: WidgetConfig[] = [];
+  for (const item of value["widgets"]) {
+    if (!item || typeof item !== "object" || Array.isArray(item) || typeof item["id"] !== "string") continue;
     const known = defaultWidgets.find((widget) => widget.id === item["id"]);
-    if (!known) return [];
-    return [{ id: known.id, visible: typeof item["visible"] === "boolean" ? item["visible"] : true, size: item["size"] === "narrow" ? "narrow" as const : "wide" as const }];
-  });
-  return defaultWidgets.map((fallback) => saved.find((widget) => widget.id === fallback.id) ?? fallback);
+    if (!known || saved.some((widget) => widget.id === known.id)) continue;
+    saved.push({ id: known.id, visible: typeof item["visible"] === "boolean" ? item["visible"] : true, size: item["size"] === "narrow" ? "narrow" : "wide" });
+  }
+  return [...saved, ...defaultWidgets.filter((fallback) => !saved.some((widget) => widget.id === fallback.id))];
+}
+
+export function serializeWidgets(widgets: WidgetConfig[]): Json {
+  return { widgets: widgets.map(({ id, visible, size }) => ({ id, visible, size })) };
+}
+
+export function moveWidget(widgets: WidgetConfig[], from: number, to: number): WidgetConfig[] {
+  if (from === to || from < 0 || to < 0 || from >= widgets.length || to >= widgets.length) return widgets;
+  const next = [...widgets];
+  const [moved] = next.splice(from, 1);
+  next.splice(to, 0, moved!);
+  return next;
 }
 
 export async function getProfile(userId: string): Promise<Profile | null> {

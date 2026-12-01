@@ -10,10 +10,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
+import { passwordHint, strongPasswordSchema } from "@/lib/schemas";
 import heroImage from "@/assets/cantinho-vintage.jpg";
 
 const emailSchema = z.string().trim().email("Digite um e-mail válido.");
-const passwordSchema = z.string().min(12, "Use pelo menos 12 caracteres.").regex(/[A-Z]/, "Inclua uma letra maiúscula.").regex(/[0-9]/, "Inclua um número.").regex(/[^A-Za-z0-9]/, "Inclua um símbolo.");
+const passwordSchema = strongPasswordSchema;
 const loginSchema = z.object({ email: emailSchema, password: z.string().min(1, "Digite sua senha.") });
 const signupSchema = z.object({ name: z.string().trim().min(2, "Digite seu nome."), email: emailSchema, password: passwordSchema });
 const forgotSchema = z.object({ email: emailSchema });
@@ -89,7 +90,7 @@ function SignupForm({ onSuccess }: { onSuccess: (email: string) => void }) {
     const { data, error } = await supabase.auth.signUp({ email: values.email, password: values.password, options: { data: { name: values.name }, emailRedirectTo: window.location.origin } });
     if (error) {
       const message = error.code === "weak_password"
-        ? "Escolha uma senha mais forte, com pelo menos 12 caracteres, maiúscula, número e símbolo."
+        ? `Escolha uma senha mais forte, com pelo menos ${passwordHint}.`
         : error.message.includes("already registered")
           ? "Este e-mail já possui uma conta. Tente entrar."
           : "Não foi possível criar sua conta. Tente novamente.";
@@ -99,7 +100,7 @@ function SignupForm({ onSuccess }: { onSuccess: (email: string) => void }) {
     if (!data.session) { onSuccess(values.email); return; }
     toast.success("Seu cantinho foi criado!");
   }
-  return <form onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-5"><div><Label htmlFor="signup-name">Como podemos chamar você?</Label><Input id="signup-name" autoComplete="name" placeholder="Seu nome" className="soft-field mt-2 h-12 rounded-xl" {...register("name")} /><FieldError message={errors.name?.message} /></div><div><Label htmlFor="signup-email">E-mail</Label><Input id="signup-email" type="email" autoComplete="email" placeholder="voce@exemplo.com" className="soft-field mt-2 h-12 rounded-xl" {...register("email")} /><FieldError message={errors.email?.message} /></div><div><Label htmlFor="signup-password">Crie uma senha</Label><Input id="signup-password" type="password" autoComplete="new-password" placeholder="12 caracteres, maiúscula, número e símbolo" className="soft-field mt-2 h-12 rounded-xl" {...register("password")} /><FieldError message={errors.password?.message} /></div><Button type="submit" size="lg" disabled={isSubmitting} className="h-12 w-full rounded-full">{isSubmitting ? "Criando..." : "Criar meu cantinho"}<ArrowRight /></Button><p className="text-center text-xs leading-5 text-muted-foreground">Ao criar sua conta, você concorda com o uso dos seus dados para manter seu espaço pessoal.</p></form>;
+  return <form onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-5"><div><Label htmlFor="signup-name">Como podemos chamar você?</Label><Input id="signup-name" autoComplete="name" placeholder="Seu nome" className="soft-field mt-2 h-12 rounded-xl" {...register("name")} /><FieldError message={errors.name?.message} /></div><div><Label htmlFor="signup-email">E-mail</Label><Input id="signup-email" type="email" autoComplete="email" placeholder="voce@exemplo.com" className="soft-field mt-2 h-12 rounded-xl" {...register("email")} /><FieldError message={errors.email?.message} /></div><div><Label htmlFor="signup-password">Crie uma senha</Label><Input id="signup-password" type="password" autoComplete="new-password" placeholder={passwordHint} className="soft-field mt-2 h-12 rounded-xl" {...register("password")} /><FieldError message={errors.password?.message} /></div><Button type="submit" size="lg" disabled={isSubmitting} className="h-12 w-full rounded-full">{isSubmitting ? "Criando..." : "Criar meu cantinho"}<ArrowRight /></Button><p className="text-center text-xs leading-5 text-muted-foreground">Ao criar sua conta, você concorda com o uso dos seus dados para manter seu espaço pessoal.</p></form>;
 }
 
 function ForgotForm() {

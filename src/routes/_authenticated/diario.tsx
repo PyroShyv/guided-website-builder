@@ -15,7 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/diario")({
-  validateSearch: (search: Record<string, unknown>) => ({ q: typeof search["q"] === "string" ? search["q"] : "", create: search["new"] === true || search["new"] === "true" }),
+  validateSearch: (search: Record<string, unknown>) => ({ q: typeof search["q"] === "string" ? search["q"] : "", create: [search["new"], search["create"]].some((value) => value === true || value === "true") }),
   head: () => ({ meta: [{ title: "Diário pessoal — Meu Cantinho" }, { name: "description", content: "Escreva, pesquise e favorite os capítulos da sua história." }, { property: "og:title", content: "Diário pessoal — Meu Cantinho" }, { property: "og:description", content: "Seus pensamentos, guardados com privacidade." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: DiaryPage,
 });

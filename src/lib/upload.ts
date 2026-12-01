@@ -25,13 +25,18 @@ export async function compressImage(file: File): Promise<Blob> {
   });
 }
 
+/** Soma, em bytes, o tamanho dos arquivos guardados na pasta do usuário. */
+export async function getStorageUsage(userId: string): Promise<number> {
+  const { data: existing, error } = await supabase.storage.from("personal-files").list(userId, { limit: 1000 });
+  if (error) throw error;
+  return existing.reduce((total, item) => total + (typeof item.metadata?.["size"] === "number" ? item.metadata["size"] : 0), 0);
+}
+
 export async function uploadImage(userId: string, file: File): Promise<string> {
   const validation = validateImageFile(file);
   if (validation) throw new Error(validation);
   const storage = supabase.storage.from("personal-files");
-  const { data: existing, error: listError } = await storage.list(userId, { limit: 1000 });
-  if (listError) throw listError;
-  const used = existing.reduce((total, item) => total + (typeof item.metadata?.["size"] === "number" ? item.metadata["size"] : 0), 0);
+  const used = await getStorageUsage(userId);
   const compressed = await compressImage(file);
   if (compressed.size > MAX_IMAGE_BYTES) throw new Error("A imagem comprimida ainda ultrapassa 8 MB.");
   if (used + compressed.size > MAX_STORAGE_BYTES) throw new Error("Seu limite de 100 MB foi atingido. Exclua algumas imagens antes de enviar outra.");

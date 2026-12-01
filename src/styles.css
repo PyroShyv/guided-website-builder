@@ -148,7 +148,7 @@
     font-family: var(--font-sans);
     text-rendering: optimizeLegibility;
   }
-  h1, h2, h3, .font-display { font-family: var(--font-serif); }
+  h1, h2, h3, .font-display { font-family: var(--heading-font, "Cormorant Garamond", Georgia, serif); }
   button, a, input, textarea, select { -webkit-tap-highlight-color: transparent; }
   ::selection { background: color-mix(in oklab, var(--accent) 45%, transparent); }
 }
@@ -172,6 +172,14 @@
   .dotted-paper {
     background-image: radial-gradient(color-mix(in oklab, var(--primary) 15%, transparent) 0.7px, transparent 0.7px);
     background-size: 18px 18px;
+  }
+  .wallpaper-layer {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background-size: cover; background-position: center;
+  }
+  .wallpaper-layer::after {
+    content: ""; position: absolute; inset: 0;
+    background: color-mix(in oklab, var(--background) 82%, transparent);
   }
   .hero-image { background-image: var(--gradient-hero), var(--hero-image); background-size: cover; background-position: center; }
   .custom-scrollbar { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
