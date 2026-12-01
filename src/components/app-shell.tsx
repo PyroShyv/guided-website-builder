@@ -1,13 +1,71 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
-import { BookOpen, CheckSquare2, ChevronDown, Image, LayoutDashboard, LogOut, Menu, Palette, Settings, Sparkles, Target, X } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { BookOpen, CheckSquare2, ChevronDown, Image, LayoutDashboard, LogOut, Menu, Palette, Search, Settings, Sparkles, Target, X } from "lucide-react";
 import { toast } from "sonner";
 import { AppLogo } from "@/components/app-logo";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useUser } from "@/hooks/use-user";
+import { useCustomization } from "@/hooks/use-customization";
+import { useSignedUrl } from "@/hooks/use-signed-url";
 import { supabase } from "@/integrations/supabase/client";
+import { getProfile, type Customization } from "@/lib/data";
+import { fonts, isFontId, isThemeId, readableTextOn } from "@/lib/theme";
 import { cn } from "@/lib/utils";
+
+const themedProperties = ["--primary", "--sidebar-primary", "--ring", "--sidebar-ring", "--primary-foreground", "--sidebar-primary-foreground", "--accent", "--accent-foreground", "--heading-font"] as const;
+
+/** Aplica tema, cores e fonte no <html>, para que janelas e menus (renderizados fora do layout) também mudem. */
+function useApplyCustomization(customization: Customization | undefined) {
+  useEffect(() => {
+    const root = document.documentElement;
+    const theme = customization && isThemeId(customization.theme) ? customization.theme : "vintage";
+    root.dataset["theme"] = theme;
+    if (customization) {
+      const font = isFontId(customization.font_family) ? fonts[customization.font_family].stack : fonts.cormorant.stack;
+      const values: Record<(typeof themedProperties)[number], string> = {
+        "--primary": customization.primary_color,
+        "--sidebar-primary": customization.primary_color,
+        "--ring": customization.primary_color,
+        "--sidebar-ring": customization.primary_color,
+        "--primary-foreground": readableTextOn(customization.primary_color),
+        "--sidebar-primary-foreground": readableTextOn(customization.primary_color),
+        "--accent": customization.secondary_color,
+        "--accent-foreground": readableTextOn(customization.secondary_color),
+        "--heading-font": font,
+      };
+      for (const property of themedProperties) root.style.setProperty(property, values[property]);
+    }
+    return () => {
+      delete root.dataset["theme"];
+      for (const property of themedProperties) root.style.removeProperty(property);
+    };
+  }, [customization]);
+}
+
+function Wallpaper({ path }: { path: string | null | undefined }) {
+  const { data: url } = useSignedUrl(path);
+  if (!path || !url) return null;
+  return <div className="wallpaper-layer" style={{ backgroundImage: `url("${url}")` }} aria-hidden="true" />;
+}
+
+function HeaderSearch({ className }: { className?: string }) {
+  const navigate = useNavigate();
+  const [value, setValue] = useState("");
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    const q = value.trim();
+    if (!q) return;
+    navigate({ to: "/busca", search: { q } });
+  }
+  return (
+    <form onSubmit={submit} role="search" className={cn("relative", className)}>
+      <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+      <Input value={value} onChange={(event) => setValue(event.target.value)} placeholder="Buscar notas, tarefas, metas, lembranças..." aria-label="Buscar no meu cantinho" className="soft-field h-11 rounded-full pl-10" />
+    </form>
+  );
+}
 
 const navigation = [
   { to: "/inicio", label: "Início", icon: LayoutDashboard },
@@ -61,9 +119,14 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const { data: user } = useUser();
+  const userId = user?.id ?? "";
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const name = (user?.user_metadata?.["name"] as string | undefined) || user?.email?.split("@")[0] || "Você";
+  const { data: profile } = useQuery({ queryKey: ["profile", userId], queryFn: () => getProfile(userId), enabled: Boolean(userId) });
+  const { data: customization } = useCustomization(userId);
+  const { data: avatarUrl } = useSignedUrl(profile?.avatar_path);
+  useApplyCustomization(customization);
+  const name = profile?.name || (user?.user_metadata?.["name"] as string | undefined) || user?.email?.split("@")[0] || "Você";
   const initial = name.trim().charAt(0).toUpperCase();
 
   async function handleSignOut() {
@@ -75,20 +138,21 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div data-theme="vintage" className="min-h-screen bg-background text-foreground">
+    <div className="relative min-h-screen bg-background text-foreground">
+      <Wallpaper path={customization?.background_path} />
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-sidebar-border bg-sidebar lg:block"><Sidebar /></aside>
-      <header className="sticky top-0 z-20 flex h-20 items-center justify-between border-b border-border/70 bg-background/85 px-4 backdrop-blur-xl sm:px-7 lg:ml-64 lg:h-24 lg:px-10">
+      <header className="sticky top-0 z-20 flex h-20 items-center justify-between gap-4 border-b border-border/70 bg-background/85 px-4 backdrop-blur-xl sm:px-7 lg:ml-64 lg:h-24 lg:px-10">
         <div className="flex items-center gap-3 lg:hidden">
           <Button variant="ghost" size="icon" onClick={() => setMobileOpen(true)} aria-label="Abrir menu"><Menu /></Button>
           <AppLogo compact />
         </div>
-        <div className="hidden lg:block">
-          <p className="eyebrow">Meu espaço pessoal</p>
-          <p className="mt-1 text-sm text-muted-foreground">Um dia de cada vez, do seu jeito.</p>
+        <HeaderSearch className="hidden w-full max-w-md md:block" />
+        <div className="ml-auto flex items-center gap-1">
+          <Button asChild variant="ghost" size="icon" className="md:hidden"><Link to="/busca" search={{ q: "" }} aria-label="Buscar"><Search /></Link></Button>
         </div>
-        <div className="relative ml-auto">
+        <div className="relative ml-1 md:ml-auto">
           <button type="button" onClick={() => setAccountOpen((value) => !value)} className="focus-ring flex items-center gap-2 rounded-full p-1.5 pr-2 transition-colors hover:bg-secondary" aria-expanded={accountOpen} aria-label="Abrir menu da conta">
-            <span className="flex size-9 items-center justify-center rounded-full bg-primary font-display text-lg font-semibold text-primary-foreground">{initial}</span>
+            {avatarUrl ? <img src={avatarUrl} alt="" className="size-9 rounded-full object-cover" /> : <span className="flex size-9 items-center justify-center rounded-full bg-primary font-display text-lg font-semibold text-primary-foreground">{initial}</span>}
             <span className="hidden max-w-32 truncate text-sm font-medium sm:block">{name}</span>
             <ChevronDown className="size-4 text-muted-foreground" />
           </button>
@@ -103,7 +167,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           )}
         </div>
       </header>
-      <main className="px-4 pb-12 pt-7 sm:px-7 lg:ml-64 lg:px-10 lg:pt-9">{children}</main>
+      <main className="relative z-10 px-4 pb-12 pt-7 sm:px-7 lg:ml-64 lg:px-10 lg:pt-9">{children}</main>
       {mobileOpen && (
         <div className="fixed inset-0 z-50 bg-foreground/35 backdrop-blur-sm lg:hidden" role="dialog" aria-modal="true" aria-label="Menu de navegação">
           <div className="h-full w-[min(20rem,88vw)] bg-sidebar shadow-2xl animate-fade-up">
