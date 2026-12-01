@@ -8,7 +8,12 @@ type CustomizationUpdate = Database["public"]["Tables"]["user_customization"]["U
 export type SaveStatus = "saved" | "saving" | "error";
 
 export function useCustomization(userId: string) {
-  return useQuery({ queryKey: ["customization", userId], queryFn: () => getCustomization(userId), enabled: Boolean(userId), staleTime: 5 * 60_000 });
+  return useQuery({
+    queryKey: ["customization", userId],
+    queryFn: () => getCustomization(userId),
+    enabled: Boolean(userId),
+    staleTime: 5 * 60_000,
+  });
 }
 
 /**
@@ -26,7 +31,12 @@ export function useSaveCustomization(userId: string, delay = 700) {
     pending.current = {};
     if (!userId || Object.keys(changes).length === 0) return;
     setStatus("saving");
-    const { data, error } = await supabase.from("user_customization").update(changes).eq("user_id", userId).select("*").single();
+    const { data, error } = await supabase
+      .from("user_customization")
+      .update(changes)
+      .eq("user_id", userId)
+      .select("*")
+      .single();
     if (error) {
       setStatus("error");
       await queryClient.invalidateQueries({ queryKey: ["customization", userId] });
@@ -36,15 +46,28 @@ export function useSaveCustomization(userId: string, delay = 700) {
     setStatus("saved");
   }, [queryClient, userId]);
 
-  const save = useCallback((changes: CustomizationUpdate) => {
-    queryClient.setQueryData<Customization>(["customization", userId], (current) => current ? { ...current, ...changes } as Customization : current);
-    pending.current = { ...pending.current, ...changes };
-    setStatus("saving");
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => { void flush(); }, delay);
-  }, [delay, flush, queryClient, userId]);
+  const save = useCallback(
+    (changes: CustomizationUpdate) => {
+      queryClient.setQueryData<Customization>(["customization", userId], (current) =>
+        current ? ({ ...current, ...changes } as Customization) : current,
+      );
+      pending.current = { ...pending.current, ...changes };
+      setStatus("saving");
+      window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(() => {
+        void flush();
+      }, delay);
+    },
+    [delay, flush, queryClient, userId],
+  );
 
-  useEffect(() => () => { window.clearTimeout(timer.current); void flush(); }, [flush]);
+  useEffect(
+    () => () => {
+      window.clearTimeout(timer.current);
+      void flush();
+    },
+    [flush],
+  );
 
   return { save, status };
 }

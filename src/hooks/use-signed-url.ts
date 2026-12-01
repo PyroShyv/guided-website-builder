@@ -7,7 +7,9 @@ export function useSignedUrl(path: string | null | undefined) {
     enabled: Boolean(path),
     staleTime: 50 * 60 * 1000,
     queryFn: async () => {
-      const { data, error } = await supabase.storage.from("personal-files").createSignedUrl(path!, 3600);
+      const { data, error } = await supabase.storage
+        .from("personal-files")
+        .createSignedUrl(path!, 3600);
       if (error) throw error;
       return data.signedUrl;
     },
