@@ -7,6 +7,9 @@ export type Goal = Database["public"]["Tables"]["goals"]["Row"];
 export type Memory = Database["public"]["Tables"]["memories"]["Row"];
 export type Album = Database["public"]["Tables"]["albums"]["Row"];
 export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
+export type Habit = Database["public"]["Tables"]["habits"]["Row"];
+export type HabitLog = Database["public"]["Tables"]["habit_logs"]["Row"];
+export type Favorite = Database["public"]["Tables"]["favorites"]["Row"];
 export type Customization = Database["public"]["Tables"]["user_customization"]["Row"];
 export type WidgetSize = "narrow" | "wide";
 export type WidgetConfig = { id: string; visible: boolean; size: WidgetSize };
@@ -154,4 +157,37 @@ export async function getCustomization(userId: string): Promise<Customization> {
     .single();
   if (insertError) throw insertError;
   return created;
+}
+
+export async function listHabits(userId: string): Promise<Habit[]> {
+  const { data, error } = await supabase
+    .from("habits")
+    .select("*")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: true })
+    .limit(100);
+  if (error) throw error;
+  return data;
+}
+
+export async function listHabitLogs(userId: string): Promise<HabitLog[]> {
+  const { data, error } = await supabase
+    .from("habit_logs")
+    .select("*")
+    .eq("user_id", userId)
+    .order("completed_at", { ascending: false })
+    .limit(2000);
+  if (error) throw error;
+  return data;
+}
+
+export async function listFavorites(userId: string): Promise<Favorite[]> {
+  const { data, error } = await supabase
+    .from("favorites")
+    .select("*")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(300);
+  if (error) throw error;
+  return data;
 }

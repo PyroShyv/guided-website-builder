@@ -5,11 +5,13 @@ import {
   BookOpen,
   CheckSquare2,
   ChevronDown,
+  Heart,
   Image,
   LayoutDashboard,
   LogOut,
   Menu,
   Palette,
+  Repeat,
   Search,
   Settings,
   Sparkles,
@@ -114,6 +116,8 @@ const navigation = [
   { to: "/tarefas", label: "Tarefas", icon: CheckSquare2 },
   { to: "/metas", label: "Metas", icon: Target },
   { to: "/lembrancas", label: "Lembranças", icon: Image },
+  { to: "/habitos", label: "Hábitos", icon: Repeat },
+  { to: "/favoritos", label: "Favoritos", icon: Heart },
 ] as const;
 
 function Navigation({ onNavigate }: { onNavigate?: (() => void) | undefined }) {

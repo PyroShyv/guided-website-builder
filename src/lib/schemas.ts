@@ -62,3 +62,34 @@ export const customizationSchema = z.object({
       "Cole um link do Spotify (open.spotify.com).",
     ),
 });
+
+export const habitSchema = z.object({
+  name: z.string().trim().min(2, "Dê um nome ao hábito.").max(80),
+  description: z.string().max(500),
+});
+
+export const favoriteTypes = ["frase", "imagem", "link", "inspiracao", "ideia"] as const;
+export type FavoriteType = (typeof favoriteTypes)[number];
+export const favoriteTypeLabels: Record<FavoriteType, string> = {
+  frase: "Frase",
+  imagem: "Imagem",
+  link: "Link",
+  inspiracao: "Inspiração",
+  ideia: "Ideia",
+};
+
+export const favoriteSchema = z
+  .object({
+    title: z.string().trim().min(2, "Dê um título ao favorito.").max(120),
+    type: z.enum(favoriteTypes),
+    content: z.string().trim().max(2000),
+  })
+  .superRefine((values, ctx) => {
+    if (values.type === "link" && !/^https?:\/\/\S+$/i.test(values.content)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["content"],
+        message: "Cole um endereço que comece com http:// ou https://.",
+      });
+    }
+  });
