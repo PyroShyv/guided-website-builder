@@ -9,8 +9,10 @@ import { ConfirmDelete } from "@/components/confirm-delete";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { ImagePicker } from "@/components/image-picker";
 import { useUser } from "@/hooks/use-user";
 import { listDiaryEntries, type DiaryEntry } from "@/lib/data";
+import { removeImage, uploadImage } from "@/lib/upload";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 
@@ -64,11 +66,25 @@ function DiaryPage() {
   const [query, setQuery] = useState(search.q);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [oldestFirst, setOldestFirst] = useState(false);
+  const [imagePath, setImagePath] = useState<string | null>(null);
+  const [photoTouched, setPhotoTouched] = useState(false);
+  // Foto enviada que ainda não foi salva na entrada; é apagada se a pessoa desistir.
+  const pendingUpload = useRef<string | null>(null);
+  // Foto que está gravada no banco para a entrada aberta.
+  const savedImage = useRef<string | null>(null);
   const revision = useRef(0);
   const initialized = useRef(false);
 
+  function discardPending() {
+    if (pendingUpload.current) void removeImage(pendingUpload.current).catch(() => undefined);
+    pendingUpload.current = null;
+  }
   function selectEntry(entry: DiaryEntry) {
+    discardPending();
     revision.current += 1;
+    setImagePath(entry.image_path);
+    savedImage.current = entry.image_path;
+    setPhotoTouched(false);
     setSelectedId(entry.id);
     setTitle(entry.title);
     setContent(entry.content);
@@ -78,7 +94,11 @@ function DiaryPage() {
     setSaveStatus("saved");
   }
   function newEntry() {
+    discardPending();
     revision.current += 1;
+    setImagePath(null);
+    savedImage.current = null;
+    setPhotoTouched(false);
     setSelectedId(null);
     setTitle("");
     setContent("");
@@ -92,6 +112,8 @@ function DiaryPage() {
       initialized.current = true;
       selectEntry(entries[0]!);
     }
+    // Roda uma vez (initialized); selectEntry só usa estado e refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entries, search.create]);
   useEffect(() => {
     if (!dirty || !userId || (!title.trim() && !content.trim())) return;
@@ -104,6 +126,8 @@ function DiaryPage() {
         entry_date: entryDate,
         is_favorite: favorite,
         user_id: userId,
+        // Só envia a foto quando ela mudou, para não depender da coluna em entradas sem foto.
+        ...(photoTouched ? { image_path: imagePath } : {}),
       };
       const { data, error } = selectedId
         ? await supabase
@@ -120,12 +144,30 @@ function DiaryPage() {
         return;
       }
       if (!selectedId) setSelectedId(data.id);
+      if (photoTouched) {
+        const previous = savedImage.current;
+        if (previous && previous !== imagePath) await removeImage(previous).catch(() => undefined);
+        savedImage.current = imagePath;
+        pendingUpload.current = null;
+        setPhotoTouched(false);
+      }
       setDirty(false);
       setSaveStatus("saved");
       await queryClient.invalidateQueries({ queryKey: ["diary", userId] });
     }, 900);
     return () => window.clearTimeout(timer);
-  }, [dirty, title, content, entryDate, favorite, selectedId, userId, queryClient]);
+  }, [
+    dirty,
+    title,
+    content,
+    entryDate,
+    favorite,
+    imagePath,
+    photoTouched,
+    selectedId,
+    userId,
+    queryClient,
+  ]);
 
   const filtered = useMemo(
     () =>
@@ -144,6 +186,25 @@ function DiaryPage() {
   );
   function changeValue(setter: (value: string) => void, value: string) {
     setter(value);
+    setDirty(true);
+  }
+  async function choosePhoto(file: File | null) {
+    if (!file || !userId) return;
+    try {
+      const path = await uploadImage(userId, file);
+      discardPending();
+      pendingUpload.current = path;
+      setImagePath(path);
+      setPhotoTouched(true);
+      setDirty(true);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não foi possível enviar a foto.");
+    }
+  }
+  function clearPhoto() {
+    discardPending();
+    setImagePath(null);
+    setPhotoTouched(true);
     setDirty(true);
   }
   async function toggleFavorite() {
@@ -175,6 +236,7 @@ function DiaryPage() {
       toast.error("Não foi possível excluir esta entrada.");
       return;
     }
+    if (savedImage.current) await removeImage(savedImage.current).catch(() => undefined);
     toast.success("Entrada excluída.");
     newEntry();
     await queryClient.invalidateQueries({ queryKey: ["diary", userId] });
@@ -334,6 +396,15 @@ function DiaryPage() {
             aria-label="Título da entrada"
           />
           <div className="my-5 vintage-divider" />
+          <ImagePicker
+            label="Foto da entrada (opcional)"
+            currentPath={imagePath}
+            file={null}
+            onFileChange={choosePhoto}
+            onClear={imagePath ? clearPhoto : undefined}
+            aspect="aspect-[16/9]"
+            className="mb-6"
+          />
           <Textarea
             value={content}
             onChange={(event) => changeValue(setContent, event.target.value)}

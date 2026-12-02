@@ -8,6 +8,7 @@ import {
   Check,
   CheckSquare2,
   EyeOff,
+  Flame,
   Image as ImageIcon,
   LayoutGrid,
   Maximize2,
@@ -26,17 +27,23 @@ import { useUser } from "@/hooks/use-user";
 import { useCustomization, useSaveCustomization } from "@/hooks/use-customization";
 import {
   getProfile,
+  listFavorites,
   listGoals,
+  listHabitLogs,
+  listHabits,
   listMemories,
   listTasks,
   moveWidget,
   parseWidgets,
   serializeWidgets,
   widgetLabels,
+  type Habit,
   type Task,
   type WidgetConfig,
 } from "@/lib/data";
 import { greeting, quoteOfTheDay, spotifyEmbedUrl } from "@/lib/theme";
+import { favoritePhrase } from "@/lib/favorites";
+import { currentStreak, dateKey } from "@/lib/habits";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 
@@ -254,7 +261,9 @@ function Card({
 }: {
   title: string;
   icon: ReactNode;
-  link?: { to: "/tarefas" | "/metas" | "/lembrancas"; label: string } | undefined;
+  link?:
+    | { to: "/tarefas" | "/metas" | "/lembrancas" | "/habitos" | "/favoritos"; label: string }
+    | undefined;
   children: ReactNode;
   className?: string;
 }) {
@@ -265,7 +274,16 @@ function Card({
           <span className="text-primary">{icon}</span>
           {title}
         </h2>
-        {link && (
+        {link && (link.to === "/habitos" || link.to === "/favoritos") && (
+          <Link
+            to={link.to}
+            className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary"
+          >
+            {link.label}
+            <ArrowRight className="size-3.5" />
+          </Link>
+        )}
+        {link && link.to !== "/habitos" && link.to !== "/favoritos" && (
           <Link
             to={link.to}
             search={{ q: "", create: false }}
@@ -297,16 +315,12 @@ function WidgetBody({
       return <GoalsWidget userId={userId} />;
     case "memories":
       return <MemoriesWidget userId={userId} />;
+    case "habits":
+      return <HabitsWidget userId={userId} />;
     case "music":
       return <MusicWidget url={spotifyUrl} />;
     case "quote":
-      return (
-        <Card title="Frase do dia" icon={<Quote className="size-4" />}>
-          <blockquote className="handwritten flex flex-1 items-center text-3xl leading-tight">
-            “{quoteOfTheDay()}”
-          </blockquote>
-        </Card>
-      );
+      return <QuoteWidget userId={userId} />;
     default:
       return null;
   }
@@ -498,6 +512,116 @@ function MusicWidget({ url }: { url: string | null }) {
             <Link to="/personalizar">Escolher música</Link>
           </Button>
         </div>
+      )}
+    </Card>
+  );
+}
+
+function QuoteWidget({ userId }: { userId: string }) {
+  const { data: favorites } = useQuery({
+    queryKey: ["favorites", userId],
+    queryFn: () => listFavorites(userId),
+    enabled: Boolean(userId),
+  });
+  // Se os favoritos não carregarem, mostra a frase do dia padrão em vez de um erro.
+  const phrases = (favorites ?? [])
+    .filter((item) => item.type === "frase" && item.content.trim())
+    .map((item) => item.content);
+  const fromFavorites = phrases.length > 0;
+  return (
+    <Card
+      title={fromFavorites ? "Frase favorita" : "Frase do dia"}
+      icon={<Quote className="size-4" />}
+      link={{ to: "/favoritos", label: fromFavorites ? "Favoritos" : "Guardar frases" }}
+    >
+      <blockquote className="handwritten flex flex-1 items-center text-3xl leading-tight">
+        “{favoritePhrase(phrases, quoteOfTheDay())}”
+      </blockquote>
+    </Card>
+  );
+}
+
+function HabitsWidget({ userId }: { userId: string }) {
+  const queryClient = useQueryClient();
+  const today = dateKey(new Date());
+  const habits = useQuery({
+    queryKey: ["habits", userId],
+    queryFn: () => listHabits(userId),
+    enabled: Boolean(userId),
+  });
+  const logs = useQuery({
+    queryKey: ["habit-logs", userId],
+    queryFn: () => listHabitLogs(userId),
+    enabled: Boolean(userId),
+  });
+  const list = (habits.data ?? []).slice(0, 5);
+  const daysOf = (habit: Habit) =>
+    (logs.data ?? []).filter((log) => log.habit_id === habit.id).map((log) => log.completed_at);
+  async function toggle(habit: Habit, done: boolean) {
+    const { error } = done
+      ? await supabase
+          .from("habit_logs")
+          .delete()
+          .eq("habit_id", habit.id)
+          .eq("completed_at", today)
+          .eq("user_id", userId)
+      : await supabase
+          .from("habit_logs")
+          .insert({ habit_id: habit.id, user_id: userId, completed_at: today });
+    if (error) {
+      toast.error("Não foi possível atualizar o hábito.");
+      return;
+    }
+    await queryClient.invalidateQueries({ queryKey: ["habit-logs", userId] });
+  }
+  return (
+    <Card
+      title="Meus hábitos"
+      icon={<Flame className="size-4" />}
+      link={{ to: "/habitos", label: "Ver todos" }}
+    >
+      {habits.isLoading || logs.isLoading ? (
+        <Loading />
+      ) : habits.isError || logs.isError ? (
+        <Failed />
+      ) : list.length === 0 ? (
+        <p className="text-sm text-muted-foreground">
+          Cadastre um hábito e acompanhe sua sequência. ♡
+        </p>
+      ) : (
+        <ul className="space-y-1.5">
+          {list.map((habit) => {
+            const days = daysOf(habit);
+            const done = days.includes(today);
+            return (
+              <li key={habit.id} className="flex items-center gap-3 rounded-lg px-1 py-1.5">
+                <button
+                  type="button"
+                  onClick={() => toggle(habit, done)}
+                  aria-pressed={done}
+                  aria-label={`${done ? "Desmarcar" : "Marcar"} ${habit.name} hoje`}
+                  className={cn(
+                    "focus-ring flex size-5 shrink-0 items-center justify-center rounded-full border-2 border-primary/45 text-primary-foreground",
+                    done && "border-primary bg-primary",
+                  )}
+                >
+                  {done && <Check className="size-3.5" />}
+                </button>
+                <span
+                  className={cn(
+                    "min-w-0 flex-1 truncate text-sm",
+                    done && "line-through opacity-60",
+                  )}
+                >
+                  {habit.name}
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  {currentStreak(days, today)} d
+                </span>
+              </li>
+            );
+          })}
+        </ul>
       )}
     </Card>
   );

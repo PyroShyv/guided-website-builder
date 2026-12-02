@@ -52,6 +52,7 @@ describe("Regras do Meu Cantinho", () => {
       "tasks",
       "goals",
       "memories",
+      "habits",
       "music",
     ]);
     expect(parsed[0]).toEqual({ id: "quote", visible: false, size: "narrow" });
@@ -63,6 +64,7 @@ describe("Regras do Meu Cantinho", () => {
       "goals",
       "memories",
       "tasks",
+      "habits",
       "music",
       "quote",
     ]);

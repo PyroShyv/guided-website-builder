@@ -59,3 +59,7 @@ CREATE POLICY "dono gerencia seus favoritos" ON public.favorites FOR ALL TO auth
 CREATE INDEX favorites_user_type_idx ON public.favorites (user_id, type, created_at DESC);
 CREATE TRIGGER favorites_updated_at BEFORE UPDATE ON public.favorites
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+-- ===== DIÁRIO COM FOTO =====
+-- Caminho do arquivo no bucket privado (o app gera links temporários).
+ALTER TABLE public.diary_entries ADD COLUMN IF NOT EXISTS image_path text;

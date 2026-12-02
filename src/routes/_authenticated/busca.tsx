@@ -1,13 +1,21 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { BookOpen, CheckSquare2, Image, Search, Target } from "lucide-react";
+import { BookOpen, CheckSquare2, Heart, Image, Repeat, Search, Target } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { EmptyState } from "@/components/empty-state";
 import { Input } from "@/components/ui/input";
 import { useUser } from "@/hooks/use-user";
-import { listDiaryEntries, listGoals, listMemories, listTasks } from "@/lib/data";
+import {
+  listDiaryEntries,
+  listFavorites,
+  listGoals,
+  listHabits,
+  listMemories,
+  listTasks,
+} from "@/lib/data";
 import { matches } from "@/lib/search";
+import { favoriteTypeLabels, type FavoriteType } from "@/lib/schemas";
 
 export const Route = createFileRoute("/_authenticated/busca")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -65,6 +73,17 @@ function SearchPage() {
     queryFn: () => listMemories(userId),
     enabled,
   });
+  // Favoritos e hábitos são complementares: se não carregarem, a busca segue com o resto.
+  const favorites = useQuery({
+    queryKey: ["favorites", userId],
+    queryFn: () => listFavorites(userId),
+    enabled,
+  });
+  const habits = useQuery({
+    queryKey: ["habits", userId],
+    queryFn: () => listHabits(userId),
+    enabled,
+  });
   const loading = tasks.isLoading || diary.isLoading || goals.isLoading || memories.isLoading;
   const failed = tasks.isError || diary.isError || goals.isError || memories.isError;
 
@@ -79,10 +98,21 @@ function SearchPage() {
       memories: (memories.data ?? []).filter((memory) =>
         matches(`${memory.title} ${memory.description}`, q),
       ),
+      favorites: (favorites.data ?? []).filter((item) =>
+        matches(`${item.title} ${item.content}`, q),
+      ),
+      habits: (habits.data ?? []).filter((habit) =>
+        matches(`${habit.name} ${habit.description}`, q),
+      ),
     };
-  }, [q, diary.data, tasks.data, goals.data, memories.data]);
+  }, [q, diary.data, tasks.data, goals.data, memories.data, favorites.data, habits.data]);
   const total = results
-    ? results.diary.length + results.tasks.length + results.goals.length + results.memories.length
+    ? results.diary.length +
+      results.tasks.length +
+      results.goals.length +
+      results.memories.length +
+      results.favorites.length +
+      results.habits.length
     : 0;
 
   return (
@@ -90,7 +120,7 @@ function SearchPage() {
       <PageHeader
         eyebrow="Encontre o que guardou"
         title="Buscar"
-        description="Procure em todo o seu cantinho: diário, tarefas, metas e lembranças."
+        description="Procure em todo o seu cantinho: diário, tarefas, metas, lembranças, hábitos e favoritos."
       />
       <div className="relative mt-8">
         <Search
@@ -198,6 +228,38 @@ function SearchPage() {
                     search={{ q, create: false }}
                     className="absolute inset-0"
                     aria-label={`Abrir ${memory.title}`}
+                  />
+                ),
+              }))}
+            />
+            <Group
+              title="Hábitos"
+              icon={<Repeat className="size-4" />}
+              items={results.habits.map((habit) => ({
+                id: habit.id,
+                title: habit.name,
+                detail: habit.description || "Hábito",
+                link: (
+                  <Link
+                    to="/habitos"
+                    className="absolute inset-0"
+                    aria-label={`Abrir ${habit.name}`}
+                  />
+                ),
+              }))}
+            />
+            <Group
+              title="Favoritos"
+              icon={<Heart className="size-4" />}
+              items={results.favorites.map((item) => ({
+                id: item.id,
+                title: item.title,
+                detail: favoriteTypeLabels[item.type as FavoriteType] ?? item.type,
+                link: (
+                  <Link
+                    to="/favoritos"
+                    className="absolute inset-0"
+                    aria-label={`Abrir ${item.title}`}
                   />
                 ),
               }))}

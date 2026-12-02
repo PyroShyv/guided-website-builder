@@ -51,6 +51,7 @@ export type Database = {
           content: string;
           created_at: string;
           entry_date: string;
+          image_path: string | null;
           id: string;
           is_favorite: boolean;
           title: string;
@@ -61,6 +62,7 @@ export type Database = {
           content?: string;
           created_at?: string;
           entry_date?: string;
+          image_path?: string | null;
           id?: string;
           is_favorite?: boolean;
           title: string;
@@ -71,6 +73,7 @@ export type Database = {
           content?: string;
           created_at?: string;
           entry_date?: string;
+          image_path?: string | null;
           id?: string;
           is_favorite?: boolean;
           title?: string;

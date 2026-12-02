@@ -59,3 +59,27 @@ describe("Favoritos", () => {
     expect(link("").success).toBe(false);
   });
 });
+
+import { favoritePhrase } from "@/lib/favorites";
+
+describe("Frase favorita", () => {
+  it("usa a frase reserva quando não há favoritas", () => {
+    expect(favoritePhrase([], "Reserva")).toBe("Reserva");
+    expect(favoritePhrase(["  ", ""], "Reserva")).toBe("Reserva");
+  });
+
+  it("escolhe uma das frases e repete no mesmo dia", () => {
+    const phrases = ["A", "B", "C"];
+    const day = new Date(2026, 11, 1, 9);
+    const later = new Date(2026, 11, 1, 22);
+    expect(phrases).toContain(favoritePhrase(phrases, "Reserva", day));
+    expect(favoritePhrase(phrases, "Reserva", day)).toBe(favoritePhrase(phrases, "Reserva", later));
+  });
+
+  it("troca de frase no dia seguinte", () => {
+    const phrases = ["A", "B", "C"];
+    const first = favoritePhrase(phrases, "R", new Date(2026, 11, 1));
+    const next = favoritePhrase(phrases, "R", new Date(2026, 11, 2));
+    expect(next).not.toBe(first);
+  });
+});

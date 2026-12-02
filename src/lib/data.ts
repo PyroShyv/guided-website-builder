@@ -18,6 +18,7 @@ export const defaultWidgets: WidgetConfig[] = [
   { id: "tasks", visible: true, size: "wide" },
   { id: "goals", visible: true, size: "wide" },
   { id: "memories", visible: true, size: "wide" },
+  { id: "habits", visible: true, size: "narrow" },
   { id: "music", visible: true, size: "narrow" },
   { id: "quote", visible: true, size: "narrow" },
 ];
@@ -26,8 +27,9 @@ export const widgetLabels: Record<string, string> = {
   tasks: "Minhas tarefas",
   goals: "Minhas metas",
   memories: "Minhas lembranças",
+  habits: "Meus hábitos",
   music: "Música",
-  quote: "Frase do dia",
+  quote: "Frase favorita",
 };
 
 /** Lê o layout salvo, mantendo a ordem escolhida e ignorando widgets desconhecidos ou repetidos. */
