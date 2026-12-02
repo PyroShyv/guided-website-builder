@@ -22,6 +22,20 @@
       "when": 1796080506736,
       "tag": "0002_preserve_memories_when_album_deleted",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796223945622,
+      "tag": "0003_add_habits_favorites_diary_photos",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796223983490,
+      "tag": "0004_index_habit_log_owner",
+      "breakpoints": true
     }
   ]
 }

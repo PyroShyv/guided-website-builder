@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, CheckSquare2, ChevronDown, Image, LayoutDashboard, LogOut, Menu, Palette, Search, Settings, Sparkles, Target, X } from "lucide-react";
+import { BookOpen, Bookmark, CheckSquare2, ChevronDown, Image, LayoutDashboard, LogOut, Menu, Palette, Repeat2, Search, Settings, Sparkles, Target, X } from "lucide-react";
 import { toast } from "sonner";
 import { AppLogo } from "@/components/app-logo";
 import { Button } from "@/components/ui/button";
@@ -62,7 +62,7 @@ function HeaderSearch({ className }: { className?: string }) {
   return (
     <form onSubmit={submit} role="search" className={cn("relative", className)}>
       <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-      <Input value={value} onChange={(event) => setValue(event.target.value)} placeholder="Buscar notas, tarefas, metas, lembranças..." aria-label="Buscar no meu cantinho" className="soft-field h-11 rounded-full pl-10" />
+      <Input value={value} onChange={(event) => setValue(event.target.value)} placeholder="Buscar em todo o seu cantinho..." aria-label="Buscar no meu cantinho" className="soft-field h-11 rounded-full pl-10" />
     </form>
   );
 }
@@ -73,6 +73,8 @@ const navigation = [
   { to: "/tarefas", label: "Tarefas", icon: CheckSquare2 },
   { to: "/metas", label: "Metas", icon: Target },
   { to: "/lembrancas", label: "Lembranças", icon: Image },
+  { to: "/habitos", label: "Hábitos", icon: Repeat2 },
+  { to: "/favoritos", label: "Favoritos", icon: Bookmark },
 ] as const;
 
 function Navigation({ onNavigate }: { onNavigate?: (() => void) | undefined }) {

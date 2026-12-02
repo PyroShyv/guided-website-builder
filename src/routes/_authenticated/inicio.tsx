@@ -1,14 +1,15 @@
 import { useState, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowRight, ArrowUp, Check, CheckSquare2, EyeOff, Image as ImageIcon, LayoutGrid, Maximize2, Minimize2, Music, PenLine, Plus, Quote, Target } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, Bookmark, Check, CheckSquare2, EyeOff, Image as ImageIcon, LayoutGrid, Maximize2, Minimize2, Music, PenLine, Plus, Quote, Repeat2, Target } from "lucide-react";
 import { toast } from "sonner";
 import { SignedImage } from "@/components/signed-image";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { useUser } from "@/hooks/use-user";
 import { useCustomization, useSaveCustomization } from "@/hooks/use-customization";
-import { getProfile, listGoals, listMemories, listTasks, moveWidget, parseWidgets, serializeWidgets, widgetLabels, type Task, type WidgetConfig } from "@/lib/data";
+import { getProfile, listFavorites, listGoals, listHabitLogs, listHabits, listMemories, listTasks, moveWidget, parseWidgets, serializeWidgets, widgetLabels, type Task, type WidgetConfig } from "@/lib/data";
+import { habitStreak, localDateValue } from "@/lib/habits";
 import { greeting, quoteOfTheDay, spotifyEmbedUrl } from "@/lib/theme";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
@@ -57,6 +58,8 @@ function HomePage() {
         <Shortcut to="/tarefas" icon={<CheckSquare2 className="size-4" />} label="Nova tarefa" />
         <Shortcut to="/metas" icon={<Target className="size-4" />} label="Nova meta" />
         <Shortcut to="/lembrancas" icon={<ImageIcon className="size-4" />} label="Adicionar foto" />
+        <Shortcut to="/habitos" icon={<Repeat2 className="size-4" />} label="Novo hábito" />
+        <Shortcut to="/favoritos" icon={<Bookmark className="size-4" />} label="Novo favorito" />
       </nav>
 
       {editing && hidden.length > 0 && (
@@ -87,11 +90,11 @@ function HomePage() {
   );
 }
 
-function Shortcut({ to, icon, label }: { to: "/diario" | "/tarefas" | "/metas" | "/lembrancas"; icon: ReactNode; label: string }) {
+function Shortcut({ to, icon, label }: { to: "/diario" | "/tarefas" | "/metas" | "/lembrancas" | "/habitos" | "/favoritos"; icon: ReactNode; label: string }) {
   return <Link to={to} search={{ q: "", create: true }} className="focus-ring flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2.5 text-sm font-medium shadow-sm transition-colors hover:bg-secondary">{icon}{label}</Link>;
 }
 
-function Card({ title, icon, link, children, className }: { title: string; icon: ReactNode; link?: { to: "/tarefas" | "/metas" | "/lembrancas"; label: string } | undefined; children: ReactNode; className?: string }) {
+function Card({ title, icon, link, children, className }: { title: string; icon: ReactNode; link?: { to: "/tarefas" | "/metas" | "/lembrancas" | "/habitos" | "/favoritos"; label: string } | undefined; children: ReactNode; className?: string }) {
   return (
     <section className={cn("paper-card flex h-full flex-col p-5", className)}>
       <header className="mb-4 flex items-center justify-between gap-2">
@@ -108,6 +111,8 @@ function WidgetBody({ id, userId, spotifyUrl }: { id: string; userId: string; sp
     case "tasks": return <TasksWidget userId={userId} />;
     case "goals": return <GoalsWidget userId={userId} />;
     case "memories": return <MemoriesWidget userId={userId} />;
+    case "habits": return <HabitsWidget userId={userId} />;
+    case "favorites": return <FavoritesWidget userId={userId} />;
     case "music": return <MusicWidget url={spotifyUrl} />;
     case "quote": return <Card title="Frase do dia" icon={<Quote className="size-4" />}><blockquote className="handwritten flex flex-1 items-center text-3xl leading-tight">“{quoteOfTheDay()}”</blockquote></Card>;
     default: return null;
@@ -169,6 +174,31 @@ function MemoriesWidget({ userId }: { userId: string }) {
       )}
     </Card>
   );
+}
+
+function HabitsWidget({ userId }: { userId: string }) {
+  const queryClient = useQueryClient();
+  const habitsQuery = useQuery({ queryKey: ["habits", userId], queryFn: () => listHabits(userId), enabled: Boolean(userId) });
+  const logsQuery = useQuery({ queryKey: ["habit-logs", userId], queryFn: () => listHabitLogs(userId), enabled: Boolean(userId) });
+  const habits = (habitsQuery.data ?? []).slice(0, 5);
+  const logs = logsQuery.data ?? [];
+  const today = localDateValue();
+  async function toggle(habitId: string, done: boolean) {
+    const existing = logs.find((log) => log.habit_id === habitId && log.completed_at === today);
+    const { error } = done && existing
+      ? await supabase.from("habit_logs").delete().eq("id", existing.id).eq("user_id", userId)
+      : !done && !existing
+        ? await supabase.from("habit_logs").insert({ habit_id: habitId, user_id: userId, completed_at: today })
+        : { error: null };
+    if (error) { toast.error("Não foi possível atualizar o hábito."); return; }
+    await queryClient.invalidateQueries({ queryKey: ["habit-logs", userId] });
+  }
+  return <Card title="Meus hábitos" icon={<Repeat2 className="size-4" />} link={{ to: "/habitos", label: "Ver todos" }}>{habitsQuery.isLoading || logsQuery.isLoading ? <Loading /> : habitsQuery.isError || logsQuery.isError ? <Failed /> : habits.length === 0 ? <p className="text-sm text-muted-foreground">Crie um hábito para acompanhar sua constância.</p> : <ul className="space-y-2">{habits.map((habit) => { const ownDates = logs.filter((log) => log.habit_id === habit.id).map((log) => log.completed_at); const done = ownDates.includes(today); const streak = habitStreak(ownDates, today); return <li key={habit.id} className="flex items-center gap-3"><button type="button" onClick={() => toggle(habit.id, done)} className={cn("focus-ring flex size-5 shrink-0 items-center justify-center rounded-full border-2 border-primary/45", done && "bg-primary text-primary-foreground")} aria-label={`${done ? "Desmarcar" : "Marcar"} ${habit.name} hoje`}>{done && <Check className="size-3" />}</button><span className="min-w-0 flex-1 truncate text-sm">{habit.name}</span><span className="text-xs text-muted-foreground">{streak} {streak === 1 ? "dia" : "dias"}</span></li>; })}</ul>}</Card>;
+}
+
+function FavoritesWidget({ userId }: { userId: string }) {
+  const { data: favorites = [], isLoading, isError } = useQuery({ queryKey: ["favorites", userId], queryFn: () => listFavorites(userId), enabled: Boolean(userId) });
+  return <Card title="Meus favoritos" icon={<Bookmark className="size-4" />} link={{ to: "/favoritos", label: "Ver todos" }}>{isLoading ? <Loading /> : isError ? <Failed /> : favorites.length === 0 ? <p className="text-sm text-muted-foreground">Guarde frases, links e inspirações para reencontrar.</p> : <ul className="space-y-3">{favorites.slice(0, 4).map((favorite) => <li key={favorite.id} className="flex items-center gap-2 text-sm"><Bookmark className="size-3.5 shrink-0 text-accent" /><span className="truncate">{favorite.title}</span></li>)}</ul>}</Card>;
 }
 
 function MusicWidget({ url }: { url: string | null }) {

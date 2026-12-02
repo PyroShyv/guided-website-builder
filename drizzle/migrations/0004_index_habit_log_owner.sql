@@ -1,0 +1,1 @@
+CREATE INDEX habit_logs_habit_owner_idx ON public.habit_logs (habit_id, user_id);

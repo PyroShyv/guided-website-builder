@@ -6,6 +6,9 @@ export type DiaryEntry = Database["public"]["Tables"]["diary_entries"]["Row"];
 export type Goal = Database["public"]["Tables"]["goals"]["Row"];
 export type Memory = Database["public"]["Tables"]["memories"]["Row"];
 export type Album = Database["public"]["Tables"]["albums"]["Row"];
+export type Habit = Database["public"]["Tables"]["habits"]["Row"];
+export type HabitLog = Database["public"]["Tables"]["habit_logs"]["Row"];
+export type Favorite = Database["public"]["Tables"]["favorites"]["Row"];
 export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 export type Customization = Database["public"]["Tables"]["user_customization"]["Row"];
 export type WidgetSize = "narrow" | "wide";
@@ -15,6 +18,8 @@ export const defaultWidgets: WidgetConfig[] = [
   { id: "tasks", visible: true, size: "wide" },
   { id: "goals", visible: true, size: "wide" },
   { id: "memories", visible: true, size: "wide" },
+  { id: "habits", visible: true, size: "wide" },
+  { id: "favorites", visible: true, size: "narrow" },
   { id: "music", visible: true, size: "narrow" },
   { id: "quote", visible: true, size: "narrow" },
 ];
@@ -23,12 +28,14 @@ export const widgetLabels: Record<string, string> = {
   tasks: "Minhas tarefas",
   goals: "Minhas metas",
   memories: "Minhas lembranças",
+  habits: "Meus hábitos",
+  favorites: "Meus favoritos",
   music: "Música",
   quote: "Frase do dia",
 };
 
 /** Lê o layout salvo, mantendo a ordem escolhida e ignorando widgets desconhecidos ou repetidos. */
-export function parseWidgets(value: Json): WidgetConfig[] {
+export function parseWidgets(value: unknown): WidgetConfig[] {
   if (!value || typeof value !== "object" || Array.isArray(value) || !("widgets" in value) || !Array.isArray(value["widgets"])) return defaultWidgets;
   const saved: WidgetConfig[] = [];
   for (const item of value["widgets"]) {
@@ -66,6 +73,28 @@ export async function listTasks(userId: string): Promise<Task[]> {
 
 export async function listDiaryEntries(userId: string): Promise<DiaryEntry[]> {
   const { data, error } = await supabase.from("diary_entries").select("*").eq("user_id", userId).order("entry_date", { ascending: false }).order("created_at", { ascending: false }).limit(300);
+  if (error) throw error;
+  return data;
+}
+
+export function diaryImagePaths(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((path): path is string => typeof path === "string" && path.length > 0) : [];
+}
+
+export async function listHabits(userId: string): Promise<Habit[]> {
+  const { data, error } = await supabase.from("habits").select("*").eq("user_id", userId).order("created_at", { ascending: false }).limit(200);
+  if (error) throw error;
+  return data;
+}
+
+export async function listHabitLogs(userId: string): Promise<HabitLog[]> {
+  const { data, error } = await supabase.from("habit_logs").select("*").eq("user_id", userId).order("completed_at", { ascending: false }).limit(5000);
+  if (error) throw error;
+  return data;
+}
+
+export async function listFavorites(userId: string): Promise<Favorite[]> {
+  const { data, error } = await supabase.from("favorites").select("*").eq("user_id", userId).order("created_at", { ascending: false }).limit(300);
   if (error) throw error;
   return data;
 }

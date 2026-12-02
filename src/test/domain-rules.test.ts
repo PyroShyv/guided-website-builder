@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { customizationSchema, goalSchema, strongPasswordSchema, taskSchema } from "@/lib/schemas";
+import { customizationSchema, favoriteSchema, goalSchema, habitSchema, strongPasswordSchema, taskSchema } from "@/lib/schemas";
+import { habitStreak, recentDates } from "@/lib/habits";
 import { MAX_IMAGE_BYTES, validateImageFile } from "@/lib/upload";
 import { defaultWidgets, moveWidget, parseWidgets, serializeWidgets } from "@/lib/data";
 import { contrastRatio, readableTextOn, spotifyEmbedUrl } from "@/lib/theme";
@@ -40,13 +41,13 @@ describe("Regras do Meu Cantinho", () => {
 
   it("mantém a ordem salva dos widgets e completa os que faltam", () => {
     const parsed = parseWidgets({ widgets: [{ id: "quote", visible: false, size: "narrow" }, { id: "tasks", visible: true, size: "wide" }, { id: "quote", visible: true, size: "wide" }, { id: "desconhecido", visible: true }] });
-    expect(parsed.map((widget) => widget.id)).toEqual(["quote", "tasks", "goals", "memories", "music"]);
+    expect(parsed.map((widget) => widget.id)).toEqual(["quote", "tasks", "goals", "memories", "habits", "favorites", "music"]);
     expect(parsed[0]).toEqual({ id: "quote", visible: false, size: "narrow" });
   });
 
   it("reordena widgets e salva de forma que a leitura devolve o mesmo layout", () => {
     const moved = moveWidget(defaultWidgets, 0, 2);
-    expect(moved.map((widget) => widget.id)).toEqual(["goals", "memories", "tasks", "music", "quote"]);
+    expect(moved.map((widget) => widget.id)).toEqual(["goals", "memories", "tasks", "habits", "favorites", "music", "quote"]);
     expect(moveWidget(defaultWidgets, 0, 99)).toBe(defaultWidgets);
     expect(parseWidgets(serializeWidgets(moved))).toEqual(moved);
   });
@@ -62,6 +63,21 @@ describe("Regras do Meu Cantinho", () => {
     expect(spotifyEmbedUrl("https://open.spotify.com/intl-pt/track/abc123")).toBe("https://open.spotify.com/embed/track/abc123");
     expect(spotifyEmbedUrl("https://exemplo.com/playlist/1")).toBeNull();
     expect(customizationSchema.shape.spotify_url.safeParse("https://exemplo.com").success).toBe(false);
+  });
+
+  it("conta a sequência de hábitos até hoje e preserva a sequência quando hoje ainda está pendente", () => {
+    expect(habitStreak(["2026-12-02", "2026-12-01", "2026-11-30"], "2026-12-02")).toBe(3);
+    expect(habitStreak(["2026-12-01", "2026-11-30"], "2026-12-02")).toBe(2);
+    expect(habitStreak(["2026-11-30"], "2026-12-02")).toBe(0);
+    expect(recentDates(3, "2026-12-02")).toEqual(["2026-11-30", "2026-12-01", "2026-12-02"]);
+  });
+
+  it("valida os campos de hábitos e os links guardados em favoritos", () => {
+    expect(habitSchema.safeParse({ name: "Leitura", description: "Ler vinte páginas" }).success).toBe(true);
+    expect(habitSchema.safeParse({ name: "L", description: "" }).success).toBe(false);
+    expect(favoriteSchema.safeParse({ title: "Referência", type: "link", content: "https://exemplo.com/inspiracao" }).success).toBe(true);
+    expect(favoriteSchema.safeParse({ title: "Referência", type: "link", content: "exemplo.com" }).success).toBe(false);
+    expect(favoriteSchema.safeParse({ title: "Frase vazia", type: "frase", content: "" }).success).toBe(false);
   });
 
   it("busca sem diferenciar acentos e maiúsculas", () => {

@@ -24,6 +24,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cover_path?: string | null
           created_at?: string
@@ -58,16 +59,19 @@ export type Database = {
           created_at: string
           entry_date: string
           id: string
+          image_paths: NonNullable<Json>
           is_favorite: boolean
           title: string
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content?: string
           created_at?: string
           entry_date?: string
           id?: string
+          image_paths?: NonNullable<Json>
           is_favorite?: boolean
           title: string
           updated_at?: string
@@ -78,6 +82,7 @@ export type Database = {
           created_at?: string
           entry_date?: string
           id?: string
+          image_paths?: NonNullable<Json>
           is_favorite?: boolean
           title?: string
           updated_at?: string
@@ -86,6 +91,48 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "diary_entries_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      favorites: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          image_path: string | null
+          title: string
+          type: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          content?: string
+          created_at?: string
+          id?: string
+          image_path?: string | null
+          title: string
+          type: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          image_path?: string | null
+          title?: string
+          type?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "favorites_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
@@ -106,6 +153,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           completed?: boolean
           created_at?: string
@@ -140,6 +188,82 @@ export type Database = {
           },
         ]
       }
+      habit_logs: {
+        Row: {
+          completed_at: string
+          created_at: string
+          habit_id: string
+          id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string
+          created_at?: string
+          habit_id: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          completed_at?: string
+          created_at?: string
+          habit_id?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "habit_logs_habit_owner_fk"
+            columns: ["habit_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "habits"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "habit_logs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      habits: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          name: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string
+          id?: string
+          name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "habits_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       memories: {
         Row: {
           album_id: string | null
@@ -152,6 +276,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           album_id?: string | null
           created_at?: string
@@ -199,6 +324,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_path?: string | null
           created_at?: string
@@ -228,6 +354,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           category?: string
           completed?: boolean
@@ -268,7 +395,7 @@ export type Database = {
           created_at: string
           font_family: string
           id: string
-          layout_config: Json
+          layout_config: NonNullable<Json>
           primary_color: string
           secondary_color: string
           spotify_url: string | null
@@ -276,12 +403,13 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           background_path?: string | null
           created_at?: string
           font_family?: string
           id?: string
-          layout_config?: Json
+          layout_config?: NonNullable<Json>
           primary_color?: string
           secondary_color?: string
           spotify_url?: string | null
@@ -294,7 +422,7 @@ export type Database = {
           created_at?: string
           font_family?: string
           id?: string
-          layout_config?: Json
+          layout_config?: NonNullable<Json>
           primary_color?: string
           secondary_color?: string
           spotify_url?: string | null

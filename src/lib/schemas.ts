@@ -27,6 +27,25 @@ export const albumSchema = z.object({
   description: z.string().max(500),
 });
 
+export const habitSchema = z.object({
+  name: z.string().trim().min(2, "Dê um nome ao hábito.").max(80),
+  description: z.string().max(500),
+});
+
+export const favoriteTypeSchema = z.enum(["frase", "link", "imagem", "ideia", "inspiracao"]);
+export const favoriteSchema = z.object({
+  title: z.string().trim().min(2, "Dê um título ao favorito.").max(120),
+  content: z.string().trim().max(2000),
+  type: favoriteTypeSchema,
+}).superRefine((values, context) => {
+  if (values.type === "link" && !/^https?:\/\/[^\s]+$/i.test(values.content)) {
+    context.addIssue({ code: "custom", path: ["content"], message: "Cole um link completo, começando com http:// ou https://." });
+  }
+  if (values.type !== "imagem" && values.type !== "link" && !values.content) {
+    context.addIssue({ code: "custom", path: ["content"], message: "Escreva o conteúdo que quer guardar." });
+  }
+});
+
 export const PASSWORD_MIN_LENGTH = 8;
 export const passwordHint = `${PASSWORD_MIN_LENGTH} caracteres, maiúscula, número e símbolo`;
 export const strongPasswordSchema = z.string().min(PASSWORD_MIN_LENGTH, `Use pelo menos ${PASSWORD_MIN_LENGTH} caracteres.`).regex(/[A-Z]/, "Inclua uma letra maiúscula.").regex(/[0-9]/, "Inclua um número.").regex(/[^A-Za-z0-9]/, "Inclua um símbolo.");

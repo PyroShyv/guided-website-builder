@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, BookOpen, Check, CheckSquare2, Heart, Image, Quote, Sparkles, Target } from "lucide-react";
+import { ArrowRight, BookOpen, Bookmark, Check, CheckSquare2, Heart, Image, Quote, Repeat2, Sparkles, Target } from "lucide-react";
 import { AppLogo } from "@/components/app-logo";
 import { Button } from "@/components/ui/button";
 import { useUser } from "@/hooks/use-user";
@@ -46,7 +46,7 @@ function LandingPage() {
             </div>
           </div>
           <div className="relative z-10 mt-16 grid max-w-xl grid-cols-2 gap-3 sm:grid-cols-4 lg:ml-auto lg:mr-4 lg:mt-[-9rem] lg:max-w-md">
-            {[{ icon: CheckSquare2, label: "Tarefas" }, { icon: BookOpen, label: "Diário" }, { icon: Target, label: "Metas" }, { icon: Image, label: "Lembranças" }].map(({ icon: Icon, label }) => (
+            {[{ icon: CheckSquare2, label: "Tarefas" }, { icon: BookOpen, label: "Diário" }, { icon: Target, label: "Metas" }, { icon: Image, label: "Lembranças" }, { icon: Repeat2, label: "Hábitos" }, { icon: Bookmark, label: "Favoritos" }].map(({ icon: Icon, label }) => (
               <div key={label} className="paper-card flex items-center gap-2.5 p-4 text-sm font-medium backdrop-blur-md"><Icon className="size-4 text-primary" />{label}</div>
             ))}
           </div>
