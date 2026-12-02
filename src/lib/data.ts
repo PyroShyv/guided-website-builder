@@ -47,7 +47,7 @@ export function parseWidgets(value: unknown): WidgetConfig[] {
   return [...saved, ...defaultWidgets.filter((fallback) => !saved.some((widget) => widget.id === fallback.id))];
 }
 
-export function serializeWidgets(widgets: WidgetConfig[]): Json {
+export function serializeWidgets(widgets: WidgetConfig[]): NonNullable<Json> {
   return { widgets: widgets.map(({ id, visible, size }) => ({ id, visible, size })) };
 }
 
