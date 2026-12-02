@@ -39,14 +39,35 @@ describe("Regras do Meu Cantinho", () => {
   });
 
   it("mantém a ordem salva dos widgets e completa os que faltam", () => {
-    const parsed = parseWidgets({ widgets: [{ id: "quote", visible: false, size: "narrow" }, { id: "tasks", visible: true, size: "wide" }, { id: "quote", visible: true, size: "wide" }, { id: "desconhecido", visible: true }] });
-    expect(parsed.map((widget) => widget.id)).toEqual(["quote", "tasks", "goals", "memories", "music"]);
+    const parsed = parseWidgets({
+      widgets: [
+        { id: "quote", visible: false, size: "narrow" },
+        { id: "tasks", visible: true, size: "wide" },
+        { id: "quote", visible: true, size: "wide" },
+        { id: "desconhecido", visible: true },
+      ],
+    });
+    expect(parsed.map((widget) => widget.id)).toEqual([
+      "quote",
+      "tasks",
+      "goals",
+      "memories",
+      "habits",
+      "music",
+    ]);
     expect(parsed[0]).toEqual({ id: "quote", visible: false, size: "narrow" });
   });
 
   it("reordena widgets e salva de forma que a leitura devolve o mesmo layout", () => {
     const moved = moveWidget(defaultWidgets, 0, 2);
-    expect(moved.map((widget) => widget.id)).toEqual(["goals", "memories", "tasks", "music", "quote"]);
+    expect(moved.map((widget) => widget.id)).toEqual([
+      "goals",
+      "memories",
+      "tasks",
+      "habits",
+      "music",
+      "quote",
+    ]);
     expect(moveWidget(defaultWidgets, 0, 99)).toBe(defaultWidgets);
     expect(parseWidgets(serializeWidgets(moved))).toEqual(moved);
   });
@@ -58,10 +79,16 @@ describe("Regras do Meu Cantinho", () => {
   });
 
   it("aceita apenas links do Spotify para o player", () => {
-    expect(spotifyEmbedUrl("https://open.spotify.com/playlist/37i9dQZF1DX4sWSpwq3LiO?si=abc")).toBe("https://open.spotify.com/embed/playlist/37i9dQZF1DX4sWSpwq3LiO");
-    expect(spotifyEmbedUrl("https://open.spotify.com/intl-pt/track/abc123")).toBe("https://open.spotify.com/embed/track/abc123");
+    expect(spotifyEmbedUrl("https://open.spotify.com/playlist/37i9dQZF1DX4sWSpwq3LiO?si=abc")).toBe(
+      "https://open.spotify.com/embed/playlist/37i9dQZF1DX4sWSpwq3LiO",
+    );
+    expect(spotifyEmbedUrl("https://open.spotify.com/intl-pt/track/abc123")).toBe(
+      "https://open.spotify.com/embed/track/abc123",
+    );
     expect(spotifyEmbedUrl("https://exemplo.com/playlist/1")).toBeNull();
-    expect(customizationSchema.shape.spotify_url.safeParse("https://exemplo.com").success).toBe(false);
+    expect(customizationSchema.shape.spotify_url.safeParse("https://exemplo.com").success).toBe(
+      false,
+    );
   });
 
   it("busca sem diferenciar acentos e maiúsculas", () => {

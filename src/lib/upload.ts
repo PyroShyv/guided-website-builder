@@ -17,19 +17,32 @@ export async function compressImage(file: File): Promise<Blob> {
   canvas.width = Math.max(1, Math.round(bitmap.width * scale));
   canvas.height = Math.max(1, Math.round(bitmap.height * scale));
   const context = canvas.getContext("2d");
-  if (!context) { bitmap.close(); throw new Error("Não foi possível preparar a imagem."); }
+  if (!context) {
+    bitmap.close();
+    throw new Error("Não foi possível preparar a imagem.");
+  }
   context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
   return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Não foi possível comprimir a imagem.")), "image/webp", 0.82);
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error("Não foi possível comprimir a imagem."))),
+      "image/webp",
+      0.82,
+    );
   });
 }
 
 /** Soma, em bytes, o tamanho dos arquivos guardados na pasta do usuário. */
 export async function getStorageUsage(userId: string): Promise<number> {
-  const { data: existing, error } = await supabase.storage.from("personal-files").list(userId, { limit: 1000 });
+  const { data: existing, error } = await supabase.storage
+    .from("personal-files")
+    .list(userId, { limit: 1000 });
   if (error) throw error;
-  return existing.reduce((total, item) => total + (typeof item.metadata?.["size"] === "number" ? item.metadata["size"] : 0), 0);
+  return existing.reduce(
+    (total, item) =>
+      total + (typeof item.metadata?.["size"] === "number" ? item.metadata["size"] : 0),
+    0,
+  );
 }
 
 export async function uploadImage(userId: string, file: File): Promise<string> {
@@ -38,10 +51,17 @@ export async function uploadImage(userId: string, file: File): Promise<string> {
   const storage = supabase.storage.from("personal-files");
   const used = await getStorageUsage(userId);
   const compressed = await compressImage(file);
-  if (compressed.size > MAX_IMAGE_BYTES) throw new Error("A imagem comprimida ainda ultrapassa 8 MB.");
-  if (used + compressed.size > MAX_STORAGE_BYTES) throw new Error("Seu limite de 100 MB foi atingido. Exclua algumas imagens antes de enviar outra.");
+  if (compressed.size > MAX_IMAGE_BYTES)
+    throw new Error("A imagem comprimida ainda ultrapassa 8 MB.");
+  if (used + compressed.size > MAX_STORAGE_BYTES)
+    throw new Error(
+      "Seu limite de 100 MB foi atingido. Exclua algumas imagens antes de enviar outra.",
+    );
   const path = `${userId}/${crypto.randomUUID()}.webp`;
-  const { error } = await storage.upload(path, compressed, { contentType: "image/webp", upsert: false });
+  const { error } = await storage.upload(path, compressed, {
+    contentType: "image/webp",
+    upsert: false,
+  });
   if (error) throw error;
   return path;
 }

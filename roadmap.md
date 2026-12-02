@@ -14,7 +14,7 @@
 
 ## Versão 1.1 (pedir ao Lovable as tabelas antes de codar)
 
-- [ ] Hábitos (`habits`, `habit_logs`)
-- [ ] Favoritos (`favorites`)
+- [x] Hábitos (`habits`, `habit_logs`): telas prontas; falta aplicar `docs/v1.1-habitos-favoritos.sql`
+- [x] Favoritos (`favorites`): telas prontas; falta aplicar `docs/v1.1-habitos-favoritos.sql`
 - [ ] Demais temas (Coquette, Cottagecore, Minimalista, Pinterest Aesthetic, Soft)
 - [ ] Plano Premium com pagamento

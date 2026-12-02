@@ -16,6 +16,8 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedBuscaRouteImport } from './routes/_authenticated/busca'
 import { Route as AuthenticatedConfiguracoesRouteImport } from './routes/_authenticated/configuracoes'
 import { Route as AuthenticatedDiarioRouteImport } from './routes/_authenticated/diario'
+import { Route as AuthenticatedFavoritosRouteImport } from './routes/_authenticated/favoritos'
+import { Route as AuthenticatedHabitosRouteImport } from './routes/_authenticated/habitos'
 import { Route as AuthenticatedInicioRouteImport } from './routes/_authenticated/inicio'
 import { Route as AuthenticatedLembrancasRouteImport } from './routes/_authenticated/lembrancas'
 import { Route as AuthenticatedMetasRouteImport } from './routes/_authenticated/metas'
@@ -57,6 +59,16 @@ const AuthenticatedDiarioRoute = AuthenticatedDiarioRouteImport.update({
   path: '/diario',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedFavoritosRoute = AuthenticatedFavoritosRouteImport.update({
+  id: '/favoritos',
+  path: '/favoritos',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedHabitosRoute = AuthenticatedHabitosRouteImport.update({
+  id: '/habitos',
+  path: '/habitos',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedInicioRoute = AuthenticatedInicioRouteImport.update({
   id: '/inicio',
   path: '/inicio',
@@ -91,6 +103,8 @@ export interface FileRoutesByFullPath {
   '/busca': typeof AuthenticatedBuscaRoute
   '/configuracoes': typeof AuthenticatedConfiguracoesRoute
   '/diario': typeof AuthenticatedDiarioRoute
+  '/favoritos': typeof AuthenticatedFavoritosRoute
+  '/habitos': typeof AuthenticatedHabitosRoute
   '/inicio': typeof AuthenticatedInicioRoute
   '/lembrancas': typeof AuthenticatedLembrancasRoute
   '/metas': typeof AuthenticatedMetasRoute
@@ -104,6 +118,8 @@ export interface FileRoutesByTo {
   '/busca': typeof AuthenticatedBuscaRoute
   '/configuracoes': typeof AuthenticatedConfiguracoesRoute
   '/diario': typeof AuthenticatedDiarioRoute
+  '/favoritos': typeof AuthenticatedFavoritosRoute
+  '/habitos': typeof AuthenticatedHabitosRoute
   '/inicio': typeof AuthenticatedInicioRoute
   '/lembrancas': typeof AuthenticatedLembrancasRoute
   '/metas': typeof AuthenticatedMetasRoute
@@ -119,6 +135,8 @@ export interface FileRoutesById {
   '/_authenticated/busca': typeof AuthenticatedBuscaRoute
   '/_authenticated/configuracoes': typeof AuthenticatedConfiguracoesRoute
   '/_authenticated/diario': typeof AuthenticatedDiarioRoute
+  '/_authenticated/favoritos': typeof AuthenticatedFavoritosRoute
+  '/_authenticated/habitos': typeof AuthenticatedHabitosRoute
   '/_authenticated/inicio': typeof AuthenticatedInicioRoute
   '/_authenticated/lembrancas': typeof AuthenticatedLembrancasRoute
   '/_authenticated/metas': typeof AuthenticatedMetasRoute
@@ -134,6 +152,8 @@ export interface FileRouteTypes {
     | '/busca'
     | '/configuracoes'
     | '/diario'
+    | '/favoritos'
+    | '/habitos'
     | '/inicio'
     | '/lembrancas'
     | '/metas'
@@ -147,6 +167,8 @@ export interface FileRouteTypes {
     | '/busca'
     | '/configuracoes'
     | '/diario'
+    | '/favoritos'
+    | '/habitos'
     | '/inicio'
     | '/lembrancas'
     | '/metas'
@@ -161,6 +183,8 @@ export interface FileRouteTypes {
     | '/_authenticated/busca'
     | '/_authenticated/configuracoes'
     | '/_authenticated/diario'
+    | '/_authenticated/favoritos'
+    | '/_authenticated/habitos'
     | '/_authenticated/inicio'
     | '/_authenticated/lembrancas'
     | '/_authenticated/metas'
@@ -226,6 +250,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDiarioRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/favoritos': {
+      id: '/_authenticated/favoritos'
+      path: '/favoritos'
+      fullPath: '/favoritos'
+      preLoaderRoute: typeof AuthenticatedFavoritosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/habitos': {
+      id: '/_authenticated/habitos'
+      path: '/habitos'
+      fullPath: '/habitos'
+      preLoaderRoute: typeof AuthenticatedHabitosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/inicio': {
       id: '/_authenticated/inicio'
       path: '/inicio'
@@ -268,6 +306,8 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedBuscaRoute: typeof AuthenticatedBuscaRoute
   AuthenticatedConfiguracoesRoute: typeof AuthenticatedConfiguracoesRoute
   AuthenticatedDiarioRoute: typeof AuthenticatedDiarioRoute
+  AuthenticatedFavoritosRoute: typeof AuthenticatedFavoritosRoute
+  AuthenticatedHabitosRoute: typeof AuthenticatedHabitosRoute
   AuthenticatedInicioRoute: typeof AuthenticatedInicioRoute
   AuthenticatedLembrancasRoute: typeof AuthenticatedLembrancasRoute
   AuthenticatedMetasRoute: typeof AuthenticatedMetasRoute
@@ -279,6 +319,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedBuscaRoute: AuthenticatedBuscaRoute,
   AuthenticatedConfiguracoesRoute: AuthenticatedConfiguracoesRoute,
   AuthenticatedDiarioRoute: AuthenticatedDiarioRoute,
+  AuthenticatedFavoritosRoute: AuthenticatedFavoritosRoute,
+  AuthenticatedHabitosRoute: AuthenticatedHabitosRoute,
   AuthenticatedInicioRoute: AuthenticatedInicioRoute,
   AuthenticatedLembrancasRoute: AuthenticatedLembrancasRoute,
   AuthenticatedMetasRoute: AuthenticatedMetasRoute,

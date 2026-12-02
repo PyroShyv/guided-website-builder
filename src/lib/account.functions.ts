@@ -17,7 +17,9 @@ export const deleteMyAccount = createServerFn({ method: "POST" })
       const { data: files, error } = await storage.list(userId, { limit: 1000 });
       if (error) throw new Error("Não foi possível listar os arquivos da conta.");
       if (!files.length) break;
-      const { error: removeError } = await storage.remove(files.map((file) => `${userId}/${file.name}`));
+      const { error: removeError } = await storage.remove(
+        files.map((file) => `${userId}/${file.name}`),
+      );
       if (removeError) throw new Error("Não foi possível apagar os arquivos da conta.");
       if (files.length < 1000) break;
     }
